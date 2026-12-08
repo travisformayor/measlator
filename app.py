@@ -3,7 +3,7 @@ from datetime import datetime
 import numpy as np
 import matplotlib.pyplot as plt
 import streamlit as st
-from simulator import GroupedSEIR, R_e_vaccinated
+from simulator import GroupedSEIR, R_e_vaccinated, outbreak_probability
 from run_simulator import DEFAULTS, PRESETS, run_scenario
 from plots import contact_heatmap, plot_infectious, plot_infections_boxplot
 
@@ -82,7 +82,7 @@ def main():
             st.number_input("Infectious period (days)", min_value=0.1, key="infectious_period")
             st.number_input("Vaccine efficacy", min_value=0.0, max_value=1.0, step=0.001, format="%.3f", key="vaccine_efficacy")
             st.markdown("**Simulation**")
-            st.number_input("Number of runs", min_value=1, max_value=500, key="n_reps")
+            st.number_input("Number of runs", min_value=1, max_value=1000, key="n_reps")
             st.number_input("Days", min_value=1, max_value=1000, key="sim_duration_days")
             st.number_input("First cases", min_value=1, key="first_cases")
             st.selectbox("Grade of the first cases", s.grades, key="first_grade")
@@ -142,7 +142,7 @@ def main():
         inputs = [(scenario["name"], scenario["params"]) for scenario in to_run]
         if run_clicked:
             with st.spinner("Running simulations..."):
-                outputs = [run_scenario(scenario, n_reps=scenario['n_reps']) for _, scenario in inputs]
+                outputs = [run_scenario(scenario) for _, scenario in inputs]
             results = [(label, infections, curves.mean(axis=0), run_sim.t) for (label, _), (infections, curves, run_sim) in zip(inputs, outputs)]
             s.result = {"inputs": inputs, "results": results, "run_id": datetime.now().strftime("%Y%m%d-%H%M%S")}
         if "result" not in s:
@@ -159,7 +159,7 @@ def main():
             over_col, per_col = st.columns(2)
             over_col.download_button("Download over time PNG", over_time, file_name=f"measlator_{run_id}_over_time.png", mime="image/png", width="stretch")
             per_col.download_button("Download per run PNG", per_run, file_name=f"measlator_{run_id}_per_run.png", mime="image/png", width="stretch")
-            st.markdown("  \n".join(f"{label}: mean infections **{infections.mean():.1f}** | median **{np.median(infections):.0f}** | runs **{len(infections)}**" for label, infections, _, _ in results))
+            st.markdown("  \n".join(f"{label}: mean infections **{infections.mean():.1f}** | median **{np.median(infections):.0f}** | outbreak chance (3+ cases) **{outbreak_probability(infections, index_cases=params['first_cases']):.2f}** | runs **{len(infections)}**" for (label, infections, _, _), (_, params) in zip(results, s.result["inputs"])))
 
 
 if __name__ == "__main__":

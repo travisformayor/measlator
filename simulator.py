@@ -216,10 +216,10 @@ class GroupedSEIR:
 
 # 3. run the simulator many times 
 
-def run_scenario(params, n_reps=300):
+def run_scenario(params):
     """Run one scenario; return infections, curves, and the simulator."""
     sim = GroupedSEIR(params)
-    infections, curves = sim.simulate(n_reps)
+    infections, curves = sim.simulate(params['n_reps'])
     return infections, curves, sim
 
 def R_e_vaccinated(sim):
